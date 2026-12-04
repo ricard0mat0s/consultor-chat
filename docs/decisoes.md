@@ -1,0 +1,12 @@
+# Decisões de Arquitetura
+
+- **Autenticação com JWT:** Todas as rotas de chat exigem um token JWT validado pelo backend (`JwtAuthGuard`). O `user_id` vem sempre do token, nunca do corpo da requisição.
+- **Múltiplos chats com validação de dono (`chat_id`):** O frontend envia `:chatId` na rota (`/chats/:chatId/messages`), mas toda consulta filtra por `chats.user_id = req.user.id`, impedindo acesso a conversas de outros usuários.
+- **Polling retornando lista completa (2s):** O frontend consulta `GET /chats/:chatId/messages` a cada 2 segundos e recebe todas as mensagens do chat junto com o status do último `Run`, deduplicando por `message.id` para evitar duplicatas mesmo com duas abas abertas.
+- **Worker no mesmo processo da API (módulo separado):** O Worker roda dentro do projeto NestJS (`@nestjs/bullmq`) como um módulo separado que chama os services da API internamente. Simplifica o deploy e mantém o acesso ao banco centralizado.
+- **Comunicação síncrona (HTTP) entre Worker e n8n:** O Worker faz um `POST` síncrono para o n8n e aguarda a resposta da IA na própria requisição. Assim, falhas ou timeouts disparam retries automáticos direto pelo BullMQ.
+- **Segurança na comunicação Worker → n8n (Isolamento de rede + Header Auth):** Como o fluxo é síncrono (apenas o Worker chama o n8n), o webhook do n8n fica isolado na rede interna do Docker e protegido por um segredo compartilhado via header (`X-Webhook-Secret`, armazenado no `.env` e validado pelo Header Auth do n8n). Isso evita depender apenas de IP/porta (que são dinâmicos em containers) e impede chamadas não autorizadas ao fluxo de IA.
+- **Cancelamento do `Run` anterior em 2 mensagens seguidas:** Se o usuário enviar uma nova mensagem enquanto existe um `Run` ativo (`queued` ou `processing`), a API marca o anterior como `cancelled` e cria um novo `Run` (`queued`) que lê o histórico completo. Respostas de runs cancelados são descartadas.
+- **Estados de um `Run`:** `queued`, `processing`, `completed`, `failed` e `cancelled`, cobrindo enfileiramento, execução, retries, falhas definitivas e cancelamento.
+- **Tabela única `messages` com `UNIQUE(run_id, role)`:** Mensagens do usuário (`user`) e da IA (`assistant`) ficam na mesma tabela, ordenadas por `created_at`. A restrição `UNIQUE(run_id, role)` no banco garante idempotência (no máximo 1 resposta da IA por `run_id`), mesmo em retries ou reexecuções no n8n.
+- **Catálogo de motos em `products.json`:** No escopo base, a API lê as motos de um JSON fixo; a migração para tabela no banco fica para o Extra 1.
