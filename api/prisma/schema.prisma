@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Sender {
+  user
+  assistant
+
+  @@map("sender")
+}
+
+enum RunStatus {
+  queued
+  processing
+  completed
+  failed
+  cancelled
+
+  @@map("run_status")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @db.VarChar(255)
+  email     String   @unique @db.VarChar(255)
+  password  String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  chats Chat[]
+
+  @@map("user")
+}
+
+model Chat {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs     Run[]
+  messages Message[]
+
+  @@index([userId])
+  @@map("chat")
+}
+
+model Run {
+  id           Int       @id @default(autoincrement())
+  chatId       Int       @map("chat_id")
+  state        RunStatus @default(queued)
+  errorMessage String?   @map("error_message") @db.Text
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  chat     Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([chatId])
+  @@map("run")
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  chatId    Int      @map("chat_id")
+  runId     Int      @map("run_id")
+  role      Sender
+  text      String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  run  Run  @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, role])
+  @@index([chatId, createdAt])
+  @@map("message")
+}
