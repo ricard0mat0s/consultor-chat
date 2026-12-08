@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -22,7 +22,7 @@ describe('UserService', () => {
 
   const mockAuthRecord = {
     ...mockCreatedUser,
-    password: 'salt:hashedpassword',
+    password: 'hashed-password-value',
   };
 
   beforeEach(async () => {
@@ -50,15 +50,15 @@ describe('UserService', () => {
     expect(service).toBeDefined();
   });
 
-  describe('register', () => {
-    it('should register a new user with normalized email, trimmed username, and hashed password', async () => {
+  describe('create', () => {
+    it('should create a user with normalized email, trimmed username, and stored passwordHash', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.create.mockResolvedValue(mockCreatedUser);
 
-      const result = await service.register({
+      const result = await service.create({
         username: '  Ricardo Silva  ',
         email: '  Ricardo@Example.COM  ',
-        password: 'super-secret-password',
+        passwordHash: 'hashed-password-value',
       });
 
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
@@ -66,17 +66,18 @@ describe('UserService', () => {
         select: { id: true },
       });
 
-      expect(prisma.user.create).toHaveBeenCalledTimes(1);
-      const createArg = prisma.user.create.mock.calls[0][0];
-      expect(createArg.data.username).toBe('Ricardo Silva');
-      expect(createArg.data.email).toBe('ricardo@example.com');
-      expect(createArg.data.password).not.toBe('super-secret-password');
-      expect(createArg.data.password).toMatch(/^[a-f0-9]+:[a-f0-9]+$/);
-      expect(createArg.select).toEqual({
-        id: true,
-        username: true,
-        email: true,
-        createdAt: true,
+      expect(prisma.user.create).toHaveBeenCalledWith({
+        data: {
+          username: 'Ricardo Silva',
+          email: 'ricardo@example.com',
+          password: 'hashed-password-value',
+        },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          createdAt: true,
+        },
       });
 
       expect(result).toEqual(mockCreatedUser);
@@ -87,10 +88,10 @@ describe('UserService', () => {
       prisma.user.findUnique.mockResolvedValue({ id: 1 });
 
       await expect(
-        service.register({
+        service.create({
           username: 'Ricardo',
           email: 'ricardo@example.com',
-          password: 'password123',
+          passwordHash: 'hashed-password-value',
         }),
       ).rejects.toThrow(ConflictException);
 
@@ -102,48 +103,39 @@ describe('UserService', () => {
       prisma.user.create.mockRejectedValue({ code: 'P2002' });
 
       await expect(
-        service.register({
+        service.create({
           username: 'Ricardo',
           email: 'ricardo@example.com',
-          password: 'password123',
+          passwordHash: 'hashed-password-value',
         }),
       ).rejects.toThrow(ConflictException);
     });
+  });
 
-    it('should throw BadRequestException when username is blank', async () => {
-      await expect(
-        service.register({
-          username: '   ',
-          email: 'ricardo@example.com',
-          password: 'password123',
-        }),
-      ).rejects.toThrow(BadRequestException);
+  describe('findById', () => {
+    it('should return user when id is valid and found', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockCreatedUser);
 
-      expect(prisma.user.create).not.toHaveBeenCalled();
+      const result = await service.findById('1');
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 1 },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          createdAt: true,
+        },
+      });
+      expect(result).toEqual(mockCreatedUser);
     });
 
-    it('should throw BadRequestException when email is invalid', async () => {
-      await expect(
-        service.register({
-          username: 'Ricardo',
-          email: 'not-an-email',
-          password: 'password123',
-        }),
-      ).rejects.toThrow(BadRequestException);
-
-      expect(prisma.user.create).not.toHaveBeenCalled();
-    });
-
-    it('should throw BadRequestException when password is shorter than 6 characters', async () => {
-      await expect(
-        service.register({
-          username: 'Ricardo',
-          email: 'ricardo@example.com',
-          password: '12345',
-        }),
-      ).rejects.toThrow(BadRequestException);
-
-      expect(prisma.user.create).not.toHaveBeenCalled();
+    it('should return null without querying Prisma when id is invalid', async () => {
+      expect(await service.findById('abc')).toBeNull();
+      expect(await service.findById('0')).toBeNull();
+      expect(await service.findById('-5')).toBeNull();
+      expect(await service.findById('1.5')).toBeNull();
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
   });
 

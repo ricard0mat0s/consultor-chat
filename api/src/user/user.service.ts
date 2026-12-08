@@ -1,15 +1,10 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
-  CreateUserDto,
+  CreateUserInput,
+  PublicUser,
   UserAuthRecord,
-  UserResponse,
-} from './dto/user.dto.js';
-import { hashPassword } from './password.util.js';
+} from './user.types.js';
 
 const USER_PUBLIC_SELECT = {
   id: true,
@@ -22,9 +17,6 @@ const USER_AUTH_SELECT = {
   ...USER_PUBLIC_SELECT,
   password: true,
 } as const;
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 6;
 
 function isPrismaUniqueConstraintError(error: unknown): boolean {
   return (
@@ -39,24 +31,9 @@ function isPrismaUniqueConstraintError(error: unknown): boolean {
 export class UserService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async register(dto: CreateUserDto): Promise<UserResponse> {
-    const username = dto.username?.trim() ?? '';
-    const email = this.normalizeEmail(dto.email);
-    const password = dto.password ?? '';
-
-    if (!username) {
-      throw new BadRequestException('Username is required');
-    }
-
-    if (!EMAIL_PATTERN.test(email)) {
-      throw new BadRequestException('Valid email is required');
-    }
-
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      throw new BadRequestException(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`,
-      );
-    }
+  async create(input: CreateUserInput): Promise<PublicUser> {
+    const username = input.username.trim();
+    const email = this.normalizeEmail(input.email);
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
@@ -67,14 +44,12 @@ export class UserService {
       throw new ConflictException('A user with this email already exists');
     }
 
-    const hashedPassword = await hashPassword(password);
-
     try {
       return await this.prisma.user.create({
         data: {
           username,
           email,
-          password: hashedPassword,
+          password: input.passwordHash,
         },
         select: USER_PUBLIC_SELECT,
       });
@@ -84,6 +59,19 @@ export class UserService {
       }
       throw error;
     }
+  }
+
+  async findById(id: string): Promise<PublicUser | null> {
+    const numberId = Number(id);
+
+    if (!Number.isInteger(numberId) || numberId <= 0) {
+      return null;
+    }
+
+    return this.prisma.user.findUnique({
+      where: { id: numberId },
+      select: USER_PUBLIC_SELECT,
+    });
   }
 
   async findAuthRecordByEmail(email: string): Promise<UserAuthRecord | null> {
