@@ -3,6 +3,7 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { ChatsModule } from './chats/chats.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RunsModule } from './runs/runs.module.js';
 import { UserModule } from './user/user.module.js';
@@ -20,6 +21,7 @@ import { UserModule } from './user/user.module.js';
     PrismaModule,
     UserModule,
     AuthModule,
+    ChatsModule,
     RunsModule,
   ],
   controllers: [AppController],
