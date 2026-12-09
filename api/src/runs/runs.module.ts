@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
-import { RunsController } from './runs.controller.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
+import { RunsService } from './runs.service.js';
 
 @Module({
-  controllers: [RunsController]
+  imports: [PrismaModule],
+  providers: [RunsService],
+  exports: [RunsService],
 })
 export class RunsModule {}
