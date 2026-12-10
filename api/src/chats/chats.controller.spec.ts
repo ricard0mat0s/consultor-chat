@@ -2,6 +2,8 @@ import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
 import type { AuthenticatedUser } from '../auth/auth.types.js';
+import { RunStatus, Sender } from '../generated/prisma/client.js';
+import { ChatMessagesService } from './chatMessages.service.js';
 import { ChatsController } from './chats.controller.js';
 import { ChatsService } from './chats.service.js';
 
@@ -11,6 +13,10 @@ describe('ChatsController', () => {
     create: ReturnType<typeof vi.fn>;
     findAllByUser: ReturnType<typeof vi.fn>;
     findOwnedById: ReturnType<typeof vi.fn>;
+  };
+  let chatMessagesService: {
+    sendUserMessage: ReturnType<typeof vi.fn>;
+    getMessages: ReturnType<typeof vi.fn>;
   };
 
   const mockUser: AuthenticatedUser = {
@@ -25,6 +31,24 @@ describe('ChatsController', () => {
     createdAt: new Date('2026-12-08T20:00:00.000Z'),
   };
 
+  const mockRun = {
+    id: 9,
+    chatId: 10,
+    state: RunStatus.queued,
+    errorMessage: null,
+    createdAt: new Date('2026-12-08T20:00:00.000Z'),
+    updatedAt: new Date('2026-12-08T20:00:00.000Z'),
+  };
+
+  const mockMessage = {
+    id: 5,
+    chatId: 10,
+    runId: 9,
+    role: Sender.user,
+    text: 'This is a sample message',
+    createdAt: new Date('2026-12-08T20:00:00.000Z'),
+  };
+
   beforeEach(async () => {
     chatsService = {
       create: vi.fn(),
@@ -32,9 +56,17 @@ describe('ChatsController', () => {
       findOwnedById: vi.fn(),
     };
 
+    chatMessagesService = {
+      sendUserMessage: vi.fn(),
+      getMessages: vi.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ChatsController],
-      providers: [{ provide: ChatsService, useValue: chatsService }],
+      providers: [
+        { provide: ChatsService, useValue: chatsService },
+        { provide: ChatMessagesService, useValue: chatMessagesService },
+      ],
     }).compile();
 
     controller = module.get<ChatsController>(ChatsController);
@@ -79,5 +111,32 @@ describe('ChatsController', () => {
     await expect(controller.findOne(99, mockUser)).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('should send a user message to an owned chat', async () => {
+    const sendResult = { message: mockMessage, run: mockRun };
+    chatMessagesService.sendUserMessage.mockResolvedValue(sendResult);
+
+    const result = await controller.sendMessage(
+      10,
+      { text: 'This is a sample message' },
+      mockUser,
+    );
+
+    expect(chatMessagesService.sendUserMessage).toHaveBeenCalledWith(
+      10,
+      1,
+      'This is a sample message',
+    );
+    expect(result).toEqual(sendResult);
+  });
+
+  it('should list messages for an owned chat', async () => {
+    chatMessagesService.getMessages.mockResolvedValue([mockMessage]);
+
+    const result = await controller.getMessages(10, mockUser);
+
+    expect(chatMessagesService.getMessages).toHaveBeenCalledWith(10, 1);
+    expect(result).toEqual([mockMessage]);
   });
 });
