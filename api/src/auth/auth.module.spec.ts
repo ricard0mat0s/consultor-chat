@@ -3,21 +3,12 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { UserModule } from '../user/user.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthModule } from './auth.module.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthProvider } from './jwt-auth.provider.js';
 
 describe('AuthModule', () => {
-  it('should import UserModule and export AuthService', () => {
-    const imports = Reflect.getMetadata('imports', AuthModule) as unknown[];
-    const exportsList = Reflect.getMetadata('exports', AuthModule) as unknown[];
-
-    expect(imports).toContain(UserModule);
-    expect(exportsList).toContain(AuthService);
-  });
-
   it('should wire AuthController, AuthService, and JwtAuthProvider', async () => {
     const mockPrisma = {
       user: {

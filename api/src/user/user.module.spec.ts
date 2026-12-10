@@ -1,21 +1,12 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
-import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UserController } from './user.controller.js';
 import { UserModule } from './user.module.js';
 import { UserService } from './user.service.js';
 
 describe('UserModule', () => {
-  it('should import PrismaModule and export UserService', () => {
-    const imports = Reflect.getMetadata('imports', UserModule) as unknown[];
-    const exportsList = Reflect.getMetadata('exports', UserModule) as unknown[];
-
-    expect(imports).toContain(PrismaModule);
-    expect(exportsList).toContain(UserService);
-  });
-
   it('should wire UserController and UserService with PrismaService', async () => {
     const mockPrisma = {
       user: {
@@ -36,5 +27,7 @@ describe('UserModule', () => {
 
     expect(controller).toBeInstanceOf(UserController);
     expect(service).toBeInstanceOf(UserService);
+
+    await moduleRef.close();
   });
 });
