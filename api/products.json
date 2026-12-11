@@ -1,0 +1,74 @@
+[
+  {
+    "nome": "Veloce Street 160",
+    "categoria": "street",
+    "prazo": 60,
+    "valorParcela": 349.9
+  },
+  {
+    "nome": "Nocorp Urbana 250",
+    "categoria": "street",
+    "prazo": 72,
+    "valorParcela": 489.5
+  },
+  {
+    "nome": "Apex Roadster 500",
+    "categoria": "street",
+    "prazo": 80,
+    "valorParcela": 719.0
+  },
+  {
+    "nome": "Sertao Trail 190",
+    "categoria": "trail",
+    "prazo": 60,
+    "valorParcela": 429.0
+  },
+  {
+    "nome": "Cerrado Adv 300",
+    "categoria": "trail",
+    "prazo": 72,
+    "valorParcela": 579.9
+  },
+  {
+    "nome": "Horizonte Explorer 500",
+    "categoria": "trail",
+    "prazo": 80,
+    "valorParcela": 849.0
+  },
+  {
+    "nome": "Brisa Scooter 125",
+    "categoria": "scooter",
+    "prazo": 48,
+    "valorParcela": 289.9
+  },
+  {
+    "nome": "Metro Glide 160",
+    "categoria": "scooter",
+    "prazo": 60,
+    "valorParcela": 379.0
+  },
+  {
+    "nome": "Veloce Max Scooter 300",
+    "categoria": "scooter",
+    "prazo": 72,
+    "valorParcela": 549.0
+  },
+  {
+    "nome": "Estrada Cruiser 350",
+    "categoria": "custom",
+    "prazo": 72,
+    "valorParcela": 629.0
+  },
+  {
+    "nome": "Trovoada Custom 650",
+    "categoria": "custom",
+    "prazo": 80,
+    "valorParcela": 929.5
+  },
+  {
+    "nome": "Raio Sport 400",
+    "categoria": "esportiva",
+    "prazo": 80,
+    "valorParcela": 799.0
+  }
+]
