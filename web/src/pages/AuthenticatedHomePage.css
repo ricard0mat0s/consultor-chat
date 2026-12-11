@@ -1,0 +1,95 @@
+.auth-home {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+}
+
+.auth-home__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 32px;
+  background-color: var(--bg-dark);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.auth-home__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.auth-home__main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+
+.auth-home__card {
+  width: 100%;
+  max-width: 480px;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.auth-home__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.auth-home__copy {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink-secondary);
+}
+
+.auth-home__status {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-tint);
+  border: 1px solid var(--accent-primary);
+  color: var(--accent-primary-bright);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.auth-home__actions {
+  display: flex;
+  gap: 12px;
+}
+
+@media (max-width: 540px) {
+  .auth-home__header {
+    padding: 18px 20px;
+  }
+
+  .auth-home__card {
+    padding: 24px;
+  }
+
+  .auth-home__actions {
+    flex-direction: column;
+  }
+}

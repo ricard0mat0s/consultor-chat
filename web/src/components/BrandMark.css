@@ -1,0 +1,28 @@
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark__logo {
+  display: block;
+  width: 126px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.brand-mark__divider {
+  width: 1px;
+  height: 18px;
+  background-color: var(--border-default);
+  flex-shrink: 0;
+}
+
+.brand-mark__subtitle {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}

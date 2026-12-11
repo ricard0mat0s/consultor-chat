@@ -1,0 +1,100 @@
+/* Nocorp Design Tokens — synced with Figma "Nocorp Tokens" collection */
+:root {
+  --bg-canvas: #07070a;
+  --bg-dark: #0b0810;
+  --bg-subtle: #0d0d12;
+  --bg-surface: #121219;
+  --bg-dark-elevated: #14141d;
+
+  --ink-primary: #f7f7f8;
+  --ink-secondary: #b3b3be;
+  --ink-muted: #8e8e9e;
+  --ink-on-accent: #ffffff;
+
+  --accent-primary: #8b5cf6;
+  --accent-primary-hover: #9f7aea;
+  --accent-primary-active: #7c3aed;
+  --accent-primary-bright: #a78bfa;
+  --accent-tint: #1d1631;
+  --accent-mint: #5ee1a2;
+
+  --border-default: #242430;
+  --border-hover: #363648;
+  --status-error: #f87171;
+  --status-error-bg: #261217;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --focus-ring: 0 0 0 3px rgba(139, 92, 246, 0.35);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--accent-primary-bright);
+}
+
+::selection {
+  background-color: rgba(139, 92, 246, 0.35);
+  color: var(--ink-primary);
+}
+
+/* Custom dark scrollbar matching obsidian palette */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-hover);
+}
+
+a {
+  color: var(--accent-primary-bright);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
