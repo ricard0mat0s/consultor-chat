@@ -1,3 +1,4 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
@@ -25,6 +26,10 @@ describe('ChatMessagesService', () => {
   let runsService: {
     cancelActiveByChatId: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
+    markFailed: ReturnType<typeof vi.fn>;
+  };
+  let chatQueue: {
+    add: ReturnType<typeof vi.fn>;
   };
 
   const mockChat = {
@@ -68,6 +73,10 @@ describe('ChatMessagesService', () => {
     runsService = {
       cancelActiveByChatId: vi.fn(),
       create: vi.fn(),
+      markFailed: vi.fn(),
+    };
+    chatQueue = {
+      add: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -77,6 +86,7 @@ describe('ChatMessagesService', () => {
         { provide: ChatsService, useValue: chatsService },
         { provide: MessagesService, useValue: messagesService },
         { provide: RunsService, useValue: runsService },
+        { provide: getQueueToken('chat-run'), useValue: chatQueue },
       ],
     }).compile();
 
@@ -88,13 +98,21 @@ describe('ChatMessagesService', () => {
   });
 
   describe('sendUserMessage', () => {
-    it('should verify ownership, cancel active runs, and create run & message in one transaction', async () => {
+    it('should verify ownership, persist run & message in one transaction, and enqueue only after commit', async () => {
       const callOrder: string[] = [];
 
       chatsService.findOwnedById.mockImplementation(async () => {
         callOrder.push('findOwnedById');
         return mockChat;
       });
+      prisma.$transaction.mockImplementation(
+        async (cb: (tx: Prisma.TransactionClient) => Promise<unknown>) => {
+          callOrder.push('transaction:start');
+          const result = await cb(mockTx);
+          callOrder.push('transaction:commit');
+          return result;
+        },
+      );
       runsService.cancelActiveByChatId.mockImplementation(async () => {
         callOrder.push('cancelActiveByChatId');
         return 1;
@@ -106,6 +124,10 @@ describe('ChatMessagesService', () => {
       messagesService.create.mockImplementation(async () => {
         callOrder.push('messages.create');
         return mockMessage;
+      });
+      chatQueue.add.mockImplementation(async () => {
+        callOrder.push('chatQueue.add');
+        return { id: 'job-1' };
       });
 
       const result = await service.sendUserMessage(
@@ -127,13 +149,54 @@ describe('ChatMessagesService', () => {
         },
         mockTx,
       );
+      expect(chatQueue.add).toHaveBeenCalledWith(
+        'process-chat-message',
+        { runId: 20 },
+        {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+        },
+      );
       expect(callOrder).toEqual([
         'findOwnedById',
+        'transaction:start',
         'cancelActiveByChatId',
         'runs.create',
         'messages.create',
+        'transaction:commit',
+        'chatQueue.add',
       ]);
       expect(result).toEqual({ message: mockMessage, run: mockRun });
+    });
+
+    it('should not enqueue a job when the transaction fails', async () => {
+      chatsService.findOwnedById.mockResolvedValue(mockChat);
+      prisma.$transaction.mockRejectedValue(new Error('DB write failed'));
+
+      await expect(
+        service.sendUserMessage(10, 1, 'Quero uma moto trail'),
+      ).rejects.toThrow('DB write failed');
+
+      expect(chatQueue.add).not.toHaveBeenCalled();
+      expect(runsService.markFailed).not.toHaveBeenCalled();
+    });
+
+    it('should mark the run as failed and rethrow when enqueueing fails after commit', async () => {
+      chatsService.findOwnedById.mockResolvedValue(mockChat);
+      runsService.cancelActiveByChatId.mockResolvedValue(0);
+      runsService.create.mockResolvedValue(mockRun);
+      messagesService.create.mockResolvedValue(mockMessage);
+      runsService.markFailed.mockResolvedValue(true);
+      chatQueue.add.mockRejectedValue(new Error('Redis connection refused'));
+
+      await expect(
+        service.sendUserMessage(10, 1, 'Quero uma moto trail'),
+      ).rejects.toThrow('Redis connection refused');
+
+      expect(runsService.markFailed).toHaveBeenCalledWith(
+        20,
+        'Redis connection refused',
+      );
     });
 
     it('should throw NotFoundException and skip transaction when chat is not owned', async () => {
@@ -145,6 +208,7 @@ describe('ChatMessagesService', () => {
         NotFoundException,
       );
       expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(chatQueue.add).not.toHaveBeenCalled();
     });
   });
 

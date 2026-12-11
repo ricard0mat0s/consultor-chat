@@ -87,19 +87,22 @@ export class RunsService {
     return result.count > 0;
   }
 
-  markFailed(
+  async markFailed(
     runId: number,
     errorMessage: string,
     tx?: Prisma.TransactionClient,
-  ): Promise<RunRecord> {
+  ): Promise<boolean> {
     const db = tx ?? this.prisma;
-    return db.run.update({
-      where: { id: runId },
+    const result = await db.run.updateMany({
+      where: {
+        id: runId,
+        state: { in: [RunStatus.queued, RunStatus.processing] },
+      },
       data: {
         state: RunStatus.failed,
         errorMessage,
       },
-      select: RUN_SELECT,
     });
+    return result.count > 0;
   }
 }

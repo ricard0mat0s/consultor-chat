@@ -188,25 +188,43 @@ describe('RunsService', () => {
   });
 
   describe('markFailed', () => {
-    it('should mark a run as failed with error message', async () => {
-      const failedRun = {
-        ...mockRun,
-        state: RunStatus.failed,
-        errorMessage: 'Redis unreachable',
-      };
-      prisma.run.update.mockResolvedValue(failedRun);
+    it('should return true when transitioning a queued or processing run to failed', async () => {
+      prisma.run.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.markFailed(20, 'Redis unreachable');
+      const transitioned = await service.markFailed(20, 'Redis unreachable');
 
-      expect(prisma.run.update).toHaveBeenCalledWith({
-        where: { id: 20 },
+      expect(prisma.run.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 20,
+          state: { in: [RunStatus.queued, RunStatus.processing] },
+        },
         data: {
           state: RunStatus.failed,
           errorMessage: 'Redis unreachable',
         },
-        select: expectedSelect,
       });
-      expect(result).toEqual(failedRun);
+      expect(transitioned).toBe(true);
+    });
+
+    it('should return false when run is already cancelled, completed, or failed', async () => {
+      prisma.run.updateMany.mockResolvedValue({ count: 0 });
+
+      const transitioned = await service.markFailed(20, 'Timeout');
+
+      expect(transitioned).toBe(false);
+    });
+
+    it('should use the provided transaction client when tx is passed', async () => {
+      const updateManySpy = vi.fn().mockResolvedValue({ count: 1 });
+      const tx = {
+        run: { updateMany: updateManySpy },
+      } as unknown as Prisma.TransactionClient;
+
+      const transitioned = await service.markFailed(20, 'Timeout', tx);
+
+      expect(updateManySpy).toHaveBeenCalledTimes(1);
+      expect(prisma.run.updateMany).not.toHaveBeenCalled();
+      expect(transitioned).toBe(true);
     });
   });
 });

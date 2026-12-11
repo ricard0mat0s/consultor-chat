@@ -1,4 +1,6 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
+import { Queue } from 'bullmq';
 import { Sender } from '../generated/prisma/client.js';
 import type { MessageRecord } from '../messages/message.types.js';
 import { MessagesService } from '../messages/messages.service.js';
@@ -14,6 +16,7 @@ export class ChatMessagesService {
     private readonly chatsService: ChatsService,
     private readonly messagesService: MessagesService,
     private readonly runsService: RunsService,
+    @InjectQueue('chat-run') private readonly chatQueue: Queue,
   ) {}
 
   async sendUserMessage(
@@ -38,6 +41,22 @@ export class ChatMessagesService {
 
       return { message: createdMessage, run: createdRun };
     });
+
+    try {
+      await this.chatQueue.add(
+        'process-chat-message',
+        { runId: run.id },
+        {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+        },
+      );
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to enqueue chat run';
+      await this.runsService.markFailed(run.id, errorMessage);
+      throw error;
+    }
 
     return { message, run };
   }
