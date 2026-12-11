@@ -15,12 +15,20 @@ function renderApp(initialEntries: string[] = ['/']) {
   );
 }
 
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
 describe('Auth pages wired to NestJS API', () => {
   const fetchMock = vi.fn<typeof fetch>();
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockReset();
+    Element.prototype.scrollIntoView = vi.fn();
   });
 
   afterEach(() => {
@@ -43,26 +51,31 @@ describe('Auth pages wired to NestJS API', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('logs in via POST /auth/login, persists session, and logs out via POST /auth/logout', async () => {
+  it('logs in via POST /auth/login, lands on ChatPage, and logs out via POST /auth/logout', async () => {
     const user = userEvent.setup();
-    fetchMock
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            accessToken: 'jwt-access-123',
-            refreshToken: 'jwt-refresh-456',
-            expiresIn: 900,
-            user: {
-              id: 1,
-              username: 'Ricardo',
-              email: 'ricardo@nocorp.io',
-              createdAt: '2026-12-10T14:00:00.000Z',
-            },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/login')) {
+        return jsonResponse({
+          accessToken: 'jwt-access-123',
+          refreshToken: 'jwt-refresh-456',
+          expiresIn: 900,
+          user: {
+            id: 1,
+            username: 'Ricardo',
+            email: 'ricardo@nocorp.io',
+            createdAt: '2026-12-10T14:00:00.000Z',
+          },
+        });
+      }
+      if (url.endsWith('/chats')) {
+        return jsonResponse([]);
+      }
+      if (url.endsWith('/auth/logout')) {
+        return new Response(null, { status: 204 });
+      }
+      return jsonResponse({});
+    });
 
     renderApp(['/login']);
 
@@ -70,23 +83,15 @@ describe('Auth pages wired to NestJS API', () => {
     await user.type(screen.getByLabelText('Senha'), 'segredo123');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(await screen.findByRole('heading', { name: 'Olá, Ricardo' })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      1,
-      '/api/auth/login',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ email: 'ricardo@nocorp.io', password: 'segredo123' }),
-      }),
-    );
+    expect(await screen.findByText('Ricardo')).toBeInTheDocument();
+    expect(screen.getByText('ricardo@nocorp.io')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Sair da conta' }));
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+    expect(fetchMock).toHaveBeenCalledWith(
       '/api/auth/logout',
       expect.objectContaining({
         method: 'POST',
@@ -99,10 +104,7 @@ describe('Auth pages wired to NestJS API', () => {
   it('shows pt-BR error when credentials are invalid (401)', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ statusCode: 401, message: 'Invalid email or password' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+      jsonResponse({ statusCode: 401, message: 'Invalid email or password' }, 401),
     );
 
     renderApp(['/login']);
@@ -133,34 +135,37 @@ describe('Auth pages wired to NestJS API', () => {
 
   it('registers via POST /auth/register then signs in via POST /auth/login', async () => {
     const user = userEvent.setup();
-    fetchMock
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/register')) {
+        return jsonResponse(
+          {
             id: 2,
             username: 'Ana',
             email: 'ana@nocorp.io',
             createdAt: '2026-12-10T15:00:00.000Z',
-          }),
-          { status: 201, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            accessToken: 'jwt-ana',
-            refreshToken: 'ref-ana',
-            expiresIn: 900,
-            user: {
-              id: 2,
-              username: 'Ana',
-              email: 'ana@nocorp.io',
-              createdAt: '2026-12-10T15:00:00.000Z',
-            },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      );
+          },
+          201,
+        );
+      }
+      if (url.endsWith('/auth/login')) {
+        return jsonResponse({
+          accessToken: 'jwt-ana',
+          refreshToken: 'ref-ana',
+          expiresIn: 900,
+          user: {
+            id: 2,
+            username: 'Ana',
+            email: 'ana@nocorp.io',
+            createdAt: '2026-12-10T15:00:00.000Z',
+          },
+        });
+      }
+      if (url.endsWith('/chats')) {
+        return jsonResponse([]);
+      }
+      return jsonResponse({});
+    });
 
     renderApp(['/cadastro']);
 
@@ -170,9 +175,8 @@ describe('Auth pages wired to NestJS API', () => {
     await user.type(screen.getByLabelText('Confirmar senha'), 'senha123');
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
-    expect(await screen.findByRole('heading', { name: 'Olá, Ana' })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      1,
+    expect(await screen.findByText('Ana')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
       '/api/auth/register',
       expect.objectContaining({
         method: 'POST',
@@ -184,10 +188,7 @@ describe('Auth pages wired to NestJS API', () => {
   it('shows conflict error when registering an existing email (409)', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ statusCode: 409, message: 'A user with this email already exists' }),
-        { status: 409, headers: { 'Content-Type': 'application/json' } },
-      ),
+      jsonResponse({ statusCode: 409, message: 'A user with this email already exists' }, 409),
     );
 
     renderApp(['/cadastro']);

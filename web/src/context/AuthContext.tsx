@@ -30,7 +30,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (payload: LoginPayload) => Promise<void>;
   registerAndLogin: (payload: RegisterPayload) => Promise<void>;
-  refreshSession: () => Promise<void>;
+  refreshSession: () => Promise<string | null>;
   logout: () => Promise<void>;
 }
 
@@ -126,16 +126,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persistSession],
   );
 
-  const refreshSession = useCallback(async () => {
-    if (!session) return;
+  const refreshSession = useCallback(async (): Promise<string | null> => {
+    const current = session ?? readStoredSession();
+    if (!current) return null;
     try {
-      const tokens = await authApi.refresh(session.refreshToken);
+      const tokens = await authApi.refresh(current.refreshToken);
       persistSession({
-        ...session,
+        ...current,
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         expiresAt: Date.now() + tokens.expiresIn * 1000,
       });
+      return tokens.accessToken;
     } catch (error) {
       persistSession(null);
       throw error;

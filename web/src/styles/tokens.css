@@ -29,6 +29,7 @@
 
   --font-display: 'Manrope', system-ui, -apple-system, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --focus-ring: 0 0 0 3px rgba(139, 92, 246, 0.35);
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { AuthenticatedHomePage } from './pages/AuthenticatedHomePage';
+import { ChatPage } from './pages/ChatPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -44,7 +44,15 @@ export function AppRoutes() {
         path="/"
         element={
           <RequireAuth>
-            <AuthenticatedHomePage />
+            <ChatPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/chats/:chatId"
+        element={
+          <RequireAuth>
+            <ChatPage />
           </RequireAuth>
         }
       />
