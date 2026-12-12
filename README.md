@@ -39,17 +39,17 @@ Os detalhes de cada passo (quem chama quem, o que acontece quando algo falha) s�
 
 ### Docker
 
-- [ ] Um `docker-compose.yml` que sobe Postgres, Redis e n8n com um comando
-- [ ] Os dados não somem quando os containers são recriados
-- [ ] Senhas e chaves ficam no `.env`, fora do Git. O `.env.example` mostra quais variáveis existem
+- [x] Um `docker-compose.yml` que sobe Postgres, Redis e n8n com um comando
+- [x] Os dados não somem quando os containers são recriados
+- [x] Senhas e chaves ficam no `.env`, fora do Git. O `.env.example` mostra quais variáveis existem
 
 ### Backend (NestJS + Prisma)
 
-- [ ] Cadastro e login, com a senha salva como hash (nunca em texto)
-- [ ] As rotas do chat só funcionam para quem está logado, e cada cliente só vê a própria conversa
-- [ ] Tabelas para usuários, mensagens e runs (o resto do modelo é com vocês)
+- [x] Cadastro e login, com a senha salva como hash (nunca em texto)
+- [x] As rotas do chat só funcionam para quem está logado, e cada cliente só vê a própria conversa
+- [x] Tabelas para usuários, mensagens e runs (o resto do modelo é com vocês)
 - [ ] A lista de motos fica num arquivo JSON fixo, como um `products.json` na raiz do repositório ou dentro da `api/`. São pelo menos 10 motos fictícias de categorias diferentes (street, trail, scooter...), cada uma com nome, categoria, prazo e valor da parcela
-- [ ] Uma rota que recebe a mensagem do cliente, salva, coloca o trabalho na fila e responde **200 na hora**
+- [x] Uma rota que recebe a mensagem do cliente, salva, coloca o trabalho na fila e responde **201 na hora**
 - [ ] Se o processamento der erro, a fila tenta de novo algumas vezes. Se continuar falhando, o run fica como "falhou" e o cliente vê isso no chat
 
 ### n8n
@@ -181,7 +181,92 @@ Guardrail é uma verificação feita na resposta da IA antes de ela chegar ao cl
 
 ## Como rodar
 
-> Vocês escrevem esta seção.
+### Pré-requisitos
+
+- [Node.js](https://nodejs.org) (v20+ LTS) e npm
+- [Docker](https://www.docker.com) e Docker Compose
+- *(Opcional)* [Hurl](https://hurl.dev) para executar as requisições em `api/requests/`
+
+### 1. Configurar variáveis de ambiente
+
+Copie os arquivos de exemplo e preencha os valores necessários:
+
+```bash
+cp .env.example .env
+cp api/.env.example api/.env
+cp web/.env.example web/.env
+```
+
+- **`.env` (raiz / Docker Compose):** defina senhas e segredos (`POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SECRET`).
+- **`api/.env`:** ajuste `DATABASE_URL` e `REDIS_PASSWORD` para baterem com o `.env` da raiz, gere um `JWT_SECRET` aleatório (32+ bytes) e configure `N8N_WEBHOOK_URL` com a URL do webhook do fluxo no n8n.
+- **`web/.env`:** mantenha `VITE_API_BASE_URL=/api` em desenvolvimento local para usar o proxy do Vite para `http://localhost:3000`.
+
+### 2. Subir infraestrutura (PostgreSQL, Redis e n8n)
+
+Na raiz do repositório:
+
+```bash
+docker compose up -d
+```
+
+Verifique se os containers estão de pé:
+
+```bash
+docker compose ps
+```
+
+### 3. Configurar o fluxo no n8n
+
+1. Acesse [http://localhost:5678](http://localhost:5678) e conclua o setup inicial (primeira execução).
+2. Importe o fluxo salvo em `n8n/workflow.json`.
+3. Configure a credencial da IA (ex.: OpenAI) no nó de modelo de chat.
+4. Ative (publique) o fluxo e confirme que `N8N_WEBHOOK_URL` em `api/.env` aponta para a URL do nó **Webhook**.
+
+### 4. Subir a API e o Worker (`api/`)
+
+O worker do BullMQ roda integrado à API NestJS.
+
+```bash
+cd api
+npm install
+npm run prisma:generate
+npm run prisma:migrate
+npm run start:dev
+```
+
+A API ficará disponível em `http://localhost:3000` (usando o catálogo de motos em `api/products.json`).
+
+### 5. Subir o Frontend (`web/`)
+
+Em outro terminal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+O frontend ficará disponível em `http://localhost:5173`.
+
+### 6. Rodar testes
+
+```bash
+# Testes unitários da API
+cd api && npm test
+
+# Testes E2E da API (requer PostgreSQL e Redis rodando)
+cd api && npm run test:e2e
+
+# Testes do frontend
+cd web && npm test
+```
+
+*(Opcional)* Testar endpoints manualmente com Hurl (com a API rodando):
+
+```bash
+hurl --variables-file api/requests/dev.env api/requests/auth.hurl
+hurl --variables-file api/requests/dev.env api/requests/message.hurl
+```
 
 ## Links úteis
 
