@@ -1,0 +1,125 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bb8e2a88-1852-4f9d-9037-a8fb6606d41b",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "acb62b1f-bac2-4ff6-bc66-cf71e21134ea",
+      "name": "Webhook",
+      "webhookId": "bb8e2a88-1852-4f9d-9037-a8fb6606d41b"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        736,
+        0
+      ],
+      "id": "70f1fc7b-9836-4299-a1c6-8593d1d3a705",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Antes de recomendar saiba:\n\nQue tipo de moto o cliente quer (ex.: street, trail, scooter)\nQuanto ele pode pagar por mês\nSe o cliente ainda não disse uma dessas coisas, pergunte.\n\nAo recomendar:\n\nSugira uma ou mais motos da lista que combinem com o tipo e caibam no valor\nInforma nome, prazo e valor da parcela exatamente como estão na lista\nSe nenhuma moto cabe no valor, avise e mostra a opção mais próxima\nDurante toda a conversa:\n\nResponda dúvidas simples sobre consórcio\nNunca invente moto nem valor\nNunca prometa quando o cliente vai ser sorteado ou conseguir a moto\nSe o assunto não for consórcio ou moto, puxa a conversa de volta\n\n{{ JSON.stringify($json.body.messages) }}\n\nHistórico da conversa\n{{ JSON.stringify($json.body.motos) }}\n\nResponda à última mensagem do cliente seguindo as regras.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "29077c81-de1b-4835-ac80-ae7a0a3e45dc",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        208
+      ],
+      "id": "afe1c49c-8800-495a-a1f7-364db620d8fe",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Bb6xhQSB6ca77bj0",
+          "name": "OpenAI account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0db7febb-66e8-4a48-9226-c12748bfaab9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "590571fd4f00c44eca7c93b867a694683658a4c97a3de5abd68de2fe2fb79a0f"
+  },
+  "nodeGroups": [],
+  "id": "rVmycEctblPslygx",
+  "tags": []
+}
