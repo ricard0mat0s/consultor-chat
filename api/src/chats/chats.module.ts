@@ -5,9 +5,17 @@ import { RunsModule } from '../runs/runs.module.js';
 import { ChatMessagesService } from './chatMessages.service.js';
 import { ChatsController } from './chats.controller.js';
 import { ChatsService } from './chats.service.js';
+import { BullModule } from '@nestjs/bullmq';
 
 @Module({
-  imports: [PrismaModule, MessagesModule, RunsModule],
+  imports: [
+    BullModule.registerQueue({
+      name: 'chat-run',
+    }),
+    PrismaModule,
+    MessagesModule,
+    RunsModule
+  ],
   controllers: [ChatsController],
   providers: [ChatsService, ChatMessagesService],
   exports: [ChatsService, ChatMessagesService],
