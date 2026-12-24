@@ -26,15 +26,28 @@ function createMemoryStorage(): Storage {
   };
 }
 
+function clearAllCookies(): void {
+  if (!document.cookie) return;
+  for (const entry of document.cookie.split(';')) {
+    const eqIndex = entry.indexOf('=');
+    const name = (eqIndex === -1 ? entry : entry.slice(0, eqIndex)).trim();
+    if (name) {
+      document.cookie = `${name}=; Path=/; Max-Age=0`;
+    }
+  }
+}
+
 beforeEach(() => {
   Object.defineProperty(window, 'localStorage', {
     value: createMemoryStorage(),
     configurable: true,
     writable: true,
   });
+  clearAllCookies();
 });
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  clearAllCookies();
 });

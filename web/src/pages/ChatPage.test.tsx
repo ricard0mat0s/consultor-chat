@@ -4,24 +4,22 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../context/AuthContext';
+import { writeStoredSession } from '../lib/authCookie';
 import type { MessageRecord } from '../lib/chatApi';
 import { mergeMessagesById } from '../lib/chatUtils';
 
 function seedSession() {
-  window.localStorage.setItem(
-    'nocorp.auth.session',
-    JSON.stringify({
-      accessToken: 'jwt-valid',
-      refreshToken: 'ref-valid',
-      expiresAt: Date.now() + 900_000,
-      user: {
-        id: 1,
-        username: 'Ricardo',
-        email: 'ricardo@nocorp.io',
-        createdAt: '2026-12-10T14:00:00.000Z',
-      },
-    }),
-  );
+  writeStoredSession({
+    accessToken: 'jwt-valid',
+    refreshToken: 'ref-valid',
+    expiresAt: Date.now() + 900_000,
+    user: {
+      id: 1,
+      username: 'Ricardo',
+      email: 'ricardo@nocorp.io',
+      createdAt: '2026-12-10T14:00:00.000Z',
+    },
+  });
 }
 
 function jsonResponse(body: unknown, status = 200) {

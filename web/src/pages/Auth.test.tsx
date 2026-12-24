@@ -85,18 +85,57 @@ describe('Auth pages wired to NestJS API', () => {
 
     expect(await screen.findByText('Ricardo')).toBeInTheDocument();
     expect(screen.getByText('ricardo@nocorp.io')).toBeInTheDocument();
+    expect(document.cookie).toContain('consultor_access_token=jwt-access-123');
+    expect(document.cookie).toContain('consultor_auth_session=');
+    expect(window.localStorage.length).toBe(0);
 
     await user.click(screen.getByRole('button', { name: 'Sair da conta' }));
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
     });
+    expect(document.cookie).not.toContain('consultor_access_token=');
+    expect(document.cookie).not.toContain('consultor_auth_session=');
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/auth/logout',
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ Authorization: 'Bearer jwt-access-123' }),
         body: JSON.stringify({ refreshToken: 'jwt-refresh-456' }),
+      }),
+    );
+  });
+
+  it('restores an existing auth session from cookies on reload without using localStorage', async () => {
+    document.cookie = 'consultor_access_token=jwt-cookie-789; Path=/; SameSite=Lax';
+    document.cookie = `consultor_auth_session=${encodeURIComponent(
+      JSON.stringify({
+        refreshToken: 'ref-cookie-789',
+        expiresAt: Date.now() + 900_000,
+        user: {
+          id: 9,
+          username: 'Maria',
+          email: 'maria@nocorp.io',
+          createdAt: '2026-12-10T14:00:00.000Z',
+        },
+      }),
+    )}; Path=/; SameSite=Lax`;
+
+    fetchMock.mockImplementation(async (input) => {
+      if (String(input).endsWith('/chats')) {
+        return jsonResponse([]);
+      }
+      return jsonResponse({});
+    });
+
+    renderApp(['/']);
+
+    expect(await screen.findByText('Maria')).toBeInTheDocument();
+    expect(window.localStorage.length).toBe(0);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/chats',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer jwt-cookie-789' }),
       }),
     );
   });

@@ -2,7 +2,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -13,15 +12,13 @@ import {
   type PublicUser,
   type RegisterPayload,
 } from '../lib/authApi';
+import {
+  readStoredSession,
+  writeStoredSession,
+  type AuthSession,
+} from '../lib/authCookie';
 
-const STORAGE_KEY = 'nocorp.auth.session';
-
-export interface AuthSession {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: number;
-  user: PublicUser;
-}
+export type { AuthSession };
 
 interface AuthContextValue {
   session: AuthSession | null;
@@ -36,56 +33,12 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readStoredSession(): AuthSession | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<AuthSession>;
-    if (
-      typeof parsed.accessToken === 'string' &&
-      typeof parsed.refreshToken === 'string' &&
-      typeof parsed.expiresAt === 'number' &&
-      parsed.user &&
-      typeof parsed.user.id === 'number' &&
-      typeof parsed.user.email === 'string'
-    ) {
-      return parsed as AuthSession;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredSession(session: AuthSession | null): void {
-  try {
-    if (session) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    } else {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage quota or private-mode restrictions
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(() => readStoredSession());
 
   const persistSession = useCallback((next: AuthSession | null) => {
     setSession(next);
     writeStoredSession(next);
-  }, []);
-
-  // Keep auth state synchronized across open tabs
-  useEffect(() => {
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY) {
-        setSession(readStoredSession());
-      }
-    };
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   const login = useCallback(
